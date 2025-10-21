@@ -1,23 +1,19 @@
 import 'package:flutter/material.dart';
 
+// Palet warna baru yang lembut dan modern untuk aplikasi.
 class AppColors {
-  static const Color primary = Color(0xFF2196F3);
-  static const Color secondary = Color(0xFF03DAC6);
-  static const Color background = Color(0xFFF5F5F5);
-  static const Color surface = Colors.white;
-  static const Color error = Color(0xFFB00020);
-  static const Color onPrimary = Colors.white;
-  static const Color onSecondary = Colors.black;
-  static const Color onBackground = Color(0xFF121212);
-  static const Color onSurface = Color(0xFF121212);
-  static const Color onError = Colors.white;
+  static const Color primary = Color(0xFF4A6572); // Biru-abu tua yang tenang
+  static const Color accent = Color(0xFF76ABAE); // Teal lembut sebagai aksen
+  static const Color background = Color(0xFFF0F2F5); // Latar belakang off-white
+  static const Color card = Colors.white; // Warna kartu
 
-  // Text colors
-  static const Color textPrimary = Color(0xFF212121);
-  static const Color textSecondary = Color(0xFF757575);
-  static const Color textHint = Color(0xFFBDBDBD);
+  static const Color textPrimary = Color(0xFF333D47); // Teks utama yang gelap
+  static const Color textSecondary = Color(0xFF6E7A8A); // Teks sekunder abu-abu
+  static const Color textHint = Color(0xFF9DA8B6);
 
-  // Additional colors
-  static const Color divider = Color(0xFFE0E0E0);
-  static const Color cardShadow = Color(0x1A000000);
+  static const Color divider = Color(0xFFEAEFF3);
+  static const Color error = Color(0xFFD32F2F);
+
+  // Warna untuk bayangan agar terlihat lebih halus
+  static Color cardShadow = Color(0xFFB0C4DE).withOpacity(0.5);
 }
