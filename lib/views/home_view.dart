@@ -114,14 +114,14 @@ class HomeView extends GetView<NewsController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Selamat Datang!',
+                'News App Gendeng',
                 style: TextStyle(
                   fontSize: 16,
                   color: AppColors.textSecondary,
                 ),
               ),
               Text(
-                'Jelajahi Berita',
+                'Berita Baru',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
