@@ -13,23 +13,30 @@ class NewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Mengatur locale timeago ke Indonesia
-    timeago.setLocaleMessages('id', timeago.IdMessages());
+    // Mengatur locale timeago ke Indonesia jika belum diatur di main
+    try {
+      timeago.setLocaleMessages('id', timeago.IdMessages());
+    } catch (_) {
+      // Locale might already be set
+    }
 
-    return GestureDetector(
+
+    return InkWell( // Menggunakan InkWell untuk efek ripple
       onTap: onTap,
+      borderRadius: BorderRadius.circular(16), // Sesuaikan radius dengan container
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16), // Radius sudut lebih smooth
           boxShadow: [
             BoxShadow(
-              color: AppColors.cardShadow,
-              blurRadius: 15,
-              offset: const Offset(0, 5),
+              color: AppColors.cardShadow.withOpacity(0.4), // Shadow lebih lembut
+              blurRadius: 10, // Blur radius sedikit dikurangi
+              offset: const Offset(0, 4), // Offset shadow disesuaikan
             )
           ],
         ),
+         clipBehavior: Clip.antiAlias, // Penting untuk memastikan gambar ter-clip
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -46,97 +53,64 @@ class NewsCard extends StatelessWidget {
 
   Widget _buildImageWithHero() {
     return Hero(
-      // Pastikan tag unik untuk setiap artikel, gunakan URL atau ID unik
-      tag: article.url ?? UniqueKey().toString(),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        child: Stack(
-          alignment: Alignment.bottomLeft,
-          children: [
-            // Gambar artikel
-            CachedNetworkImage(
-              imageUrl: article.urlToImage ?? '',
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => Container(
-                height: 200,
-                color: AppColors.divider,
-                child: const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary)),
-              ),
-              errorWidget: (context, url, error) => Container(
-                height: 200,
-                color: AppColors.divider,
-                child: const Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    size: 40,
-                    color: AppColors.textHint,
-                  ),
-                ),
-              ),
-            ),
-            // Gradient agar teks sumber terbaca
-            Container(
-              height: 100,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.black.withOpacity(0.7), Colors.transparent],
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                ),
-              ),
-            ),
-            // Teks sumber dan waktu
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  if (article.source?.name != null)
-                    Expanded(
-                      child: Text(
-                        article.source!.name!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  if (article.publishedAt != null)
-                    Text(
-                      timeago.format(DateTime.parse(article.publishedAt!), locale: 'id'),
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 12,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+      tag: article.url ?? UniqueKey().toString(), // Pastikan tag unik
+      child: CachedNetworkImage(
+        imageUrl: article.urlToImage ?? '',
+        height: 250, // Tinggi gambar sedikit dikurangi
+        width: double.infinity,
+        fit: BoxFit.cover,
+        placeholder: (context, url) => Container(
+          height: 250,
+          color: AppColors.divider,
+          child: const Center(
+              child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+            strokeWidth: 3, // Stroke lebih tipis
+          )),
         ),
+        errorWidget: (context, url, error) => Container(
+          height: 250,
+          color: AppColors.divider,
+          child: const Center(
+            child: Icon(
+              Icons.image_not_supported_outlined, // Icon placeholder lebih sesuai
+              size: 40,
+              color: AppColors.textHint,
+            ),
+          ),
+        ),
+        // Efek fade in untuk gambar
+        fadeInDuration: const Duration(milliseconds: 300),
       ),
     );
   }
 
   Widget _buildTextContent() {
+    // Parsing tanggal dengan penanganan error
+    DateTime? publishedDate;
+    if (article.publishedAt != null) {
+      try {
+        publishedDate = DateTime.parse(article.publishedAt!);
+      } catch (e) {
+        // Handle error parsing date if necessary
+        // print("Error parsing date: $e");
+      }
+    }
+
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16), // Padding konsisten
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Judul Berita
-          if (article.title != null)
+          if (article.title != null && article.title!.isNotEmpty)
             Text(
               article.title!,
               style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
+                fontSize: 16.5, // Ukuran font judul sedikit disesuaikan
+                fontWeight: FontWeight.w600, // Sedikit lebih tebal
                 color: AppColors.textPrimary,
-                height: 1.4,
+                height: 1.35, // Line height
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -144,17 +118,46 @@ class NewsCard extends StatelessWidget {
           const SizedBox(height: 8),
 
           // Deskripsi singkat
-          if (article.description != null)
+          if (article.description != null && article.description!.isNotEmpty)
             Text(
               article.description!,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 14,
-                height: 1.5,
+                fontSize: 13.5, // Ukuran font deskripsi
+                height: 1.5, // Line height
               ),
-              maxLines: 3,
+              maxLines: 3, // Tetap 3 baris
               overflow: TextOverflow.ellipsis,
             ),
+           const SizedBox(height: 12), // Jarak sebelum source/date
+
+          // Source dan Waktu Publish
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (article.source?.name != null && article.source!.name!.isNotEmpty)
+                Flexible( // Gunakan Flexible agar tidak overflow
+                  child: Text(
+                    article.source!.name!,
+                    style: const TextStyle(
+                      color: AppColors.textHint, // Warna lebih soft
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8), // Jarak antara source dan date
+              if (publishedDate != null)
+                Text(
+                  timeago.format(publishedDate, locale: 'id'),
+                  style: const TextStyle(
+                    color: AppColors.textHint, // Warna lebih soft
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
