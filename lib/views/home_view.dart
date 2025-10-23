@@ -8,8 +8,44 @@ import 'package:news_app/widgets/news_card.dart';
 import 'package:news_app/widgets/category_chip.dart';
 import 'package:news_app/widgets/loading_shimmer.dart';
 
-class HomeView extends GetView<NewsController> {
+// Ubah menjadi StatefulWidget
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
+
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  // Pindahkan controller GetX ke sini
+  final NewsController controller = Get.find<NewsController>();
+
+  // Deklarasikan ScrollController dan FocusNode di sini
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _searchFocusNode = FocusNode(); // Buat FocusNode di sini
+
+  @override
+  void initState() {
+    super.initState();
+    // Tambahkan listener ke ScrollController (bisa digunakan untuk hal lain jika perlu)
+    // _scrollController.addListener(() {
+      // Logika pemuatan otomatis dihapus/dikomentari
+      // if (_scrollController.position.pixels >=
+      //         _scrollController.position.maxScrollExtent - 200 &&
+      //     !controller.isLoadingMore &&
+      //     controller.hasMoreArticles) {
+      //   controller.loadMoreArticles();
+      // }
+    // });
+  }
+
+  @override
+  void dispose() {
+    // Dispose ScrollController dan FocusNode saat widget dihancurkan
+    _scrollController.dispose();
+    _searchFocusNode.dispose(); // Dispose FocusNode di sini
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +69,7 @@ class HomeView extends GetView<NewsController> {
                 ),
               ),
             ),
-            
+
             // Daftar Kategori
             _buildCategoryList(),
 
@@ -53,15 +89,15 @@ class HomeView extends GetView<NewsController> {
             // Daftar Berita
             Expanded(
               child: Obx(() {
-                if (controller.isLoading) {
+                if (controller.isLoading && controller.currentPage == 1) {
                   return const LoadingShimmer();
                 }
 
-                if (controller.error.isNotEmpty) {
+                if (controller.error.isNotEmpty && controller.articles.isEmpty) {
                   return _buildErrorWidget();
                 }
 
-                if (controller.articles.isEmpty) {
+                if (controller.articles.isEmpty && !controller.isLoading) {
                   return _buildEmptyWidget();
                 }
 
@@ -70,27 +106,39 @@ class HomeView extends GetView<NewsController> {
                   color: AppColors.primary,
                   child: AnimationLimiter(
                     child: ListView.builder(
+                      controller: _scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: controller.articles.length,
+                      // itemCount diubah sedikit logikanya
+                      itemCount: controller.articles.length +
+                          (controller.hasMoreArticles ? 1 : 0),
                       itemBuilder: (context, index) {
-                        final article = controller.articles[index];
-                        return AnimationConfiguration.staggeredList(
-                          position: index,
-                          duration: const Duration(milliseconds: 375),
-                          child: SlideAnimation(
-                            verticalOffset: 50.0,
-                            child: FadeInAnimation(
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 20),
-                                child: NewsCard(
-                                  article: article,
-                                  onTap: () => Get.toNamed(Routes.NEWS_DETAIL,
-                                      arguments: article),
+                         // Cek jika ini adalah item terakhir DAN masih ada artikel
+                        if (index == controller.articles.length && controller.hasMoreArticles) {
+                          return _buildLoadMoreIndicator(); // Tampilkan tombol/loading
+                        }
+                         // Jika bukan item terakhir atau tidak ada artikel lagi, tampilkan NewsCard
+                        if (index < controller.articles.length) {
+                            final article = controller.articles[index];
+                            return AnimationConfiguration.staggeredList(
+                              position: index,
+                              duration: const Duration(milliseconds: 375),
+                              child: SlideAnimation(
+                                verticalOffset: 50.0,
+                                child: FadeInAnimation(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 20),
+                                    child: NewsCard(
+                                      article: article,
+                                      onTap: () => Get.toNamed(Routes.NEWS_DETAIL,
+                                          arguments: article),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                        );
+                            );
+                        }
+                        // Fallback jika terjadi kondisi aneh (seharusnya tidak terjadi)
+                        return const SizedBox.shrink();
                       },
                     ),
                   ),
@@ -114,7 +162,7 @@ class HomeView extends GetView<NewsController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'News App Gendeng',
+                'News App Gendeng', // Sesuaikan nama jika perlu
                 style: TextStyle(
                   fontSize: 16,
                   color: AppColors.textSecondary,
@@ -157,14 +205,14 @@ class HomeView extends GetView<NewsController> {
       ),
     );
   }
-  
+
   // Widget untuk daftar kategori
   Widget _buildCategoryList() {
     return SizedBox(
       height: 50,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         itemCount: controller.categories.length,
         itemBuilder: (context, index) {
           final category = controller.categories[index];
@@ -178,6 +226,31 @@ class HomeView extends GetView<NewsController> {
         },
       ),
     );
+  }
+
+    // Widget indikator loading atau tombol "Tampilkan Lebih Banyak"
+  Widget _buildLoadMoreIndicator() {
+     // Gunakan Obx agar widget ini rebuild saat isLoadingMore berubah
+    return Obx(() => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20.0),
+      child: Center(
+        child: controller.isLoadingMore // Akses getter bool langsung di dalam Obx
+            ? const CircularProgressIndicator( // Tampilkan loading jika sedang memuat
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              )
+            : ElevatedButton( // Tampilkan tombol jika tidak sedang memuat
+                onPressed: controller.loadMoreArticles, // Panggil fungsi load more saat ditekan
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                   shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20), // Membuat tombol lebih bulat
+                  ),
+                ),
+                child: const Text('Tampilkan Lebih Banyak'),
+              ),
+      ),
+    ));
   }
 
   // Widget untuk tampilan error
@@ -231,7 +304,9 @@ class HomeView extends GetView<NewsController> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Tidak ada berita yang tersedia untuk kategori ini.',
+            controller.isSearching.value
+              ? 'Tidak ada hasil pencarian ditemukan.'
+              : 'Tidak ada berita yang tersedia untuk kategori ini.',
             style: const TextStyle(color: AppColors.textSecondary),
             textAlign: TextAlign.center,
           ),
@@ -243,52 +318,69 @@ class HomeView extends GetView<NewsController> {
   // Dialog untuk fitur pencarian
   void _showSearchDialog(BuildContext context) {
     final TextEditingController searchController = TextEditingController();
+    // Tidak perlu membuat FocusNode baru di sini, gunakan _searchFocusNode
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Cari Berita'),
-        content: TextField(
-          controller: searchController,
-          decoration: InputDecoration(
-            hintText: 'Masukkan kata kunci...',
-            prefixIcon: const Icon(Icons.search, color: AppColors.primary),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: AppColors.divider),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: AppColors.divider),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: AppColors.primary),
+      builder: (context) {
+        // Minta fokus saat dialog muncul
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+            // Gunakan FocusNode yang sudah ada
+            FocusScope.of(context).requestFocus(_searchFocusNode);
+        });
+
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Cari Berita'),
+          content: SizedBox(
+            width: MediaQuery.of(context).size.width * 0.8,
+            child: TextField(
+              controller: searchController,
+              focusNode: _searchFocusNode, // Gunakan FocusNode dari state
+              // autofocus: true, // Tidak perlu lagi karena kita request focus manual
+              decoration: InputDecoration(
+                hintText: 'Masukkan kata kunci...',
+                prefixIcon: const Icon(Icons.search, color: AppColors.primary),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: const BorderSide(color: AppColors.divider),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: const BorderSide(color: AppColors.divider),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: const BorderSide(color: AppColors.primary),
+                ),
+              ),
+              onSubmitted: (value) {
+                if (value.isNotEmpty) {
+                  controller.searchNews(value);
+                  Navigator.of(context).pop();
+                }
+              },
             ),
           ),
-          onSubmitted: (value) {
-            if (value.isNotEmpty) {
-              controller.searchNews(value);
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Batal', style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (searchController.text.isNotEmpty) {
-                controller.searchNews(searchController.text);
-                Navigator.of(context).pop();
-              }
-            },
-            child: const Text('Cari'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Batal', style: TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (searchController.text.isNotEmpty) {
+                  controller.searchNews(searchController.text);
+                  Navigator.of(context).pop();
+                }
+              },
+              child: const Text('Cari'),
+            ),
+          ],
+        );
+      }
     );
+    // Tidak perlu .then() untuk dispose di sini
   }
 }
+
