@@ -162,14 +162,14 @@ class _HomeViewState extends State<HomeView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'News App Gendeng', // Sesuaikan nama jika perlu
+                'News App', // Sesuaikan nama jika perlu
                 style: TextStyle(
                   fontSize: 16,
                   color: AppColors.textSecondary,
                 ),
               ),
               Text(
-                'Berita Baru',
+                'Gendeng',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,

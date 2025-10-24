@@ -35,8 +35,9 @@ class _SplashViewState extends State<SplashView>
 
     _controller.forward();
 
-    // Navigasi setelah animasi selesai + sedikit delay
-    Future.delayed(const Duration(seconds: 3), () {
+    // Navigasi setelah animasi selesai + sedikit delay.
+    // Diperpanjang durasi penundaan menjadi 5 detik.
+    Future.delayed(const Duration(seconds: 5), () {
       Get.offAllNamed(Routes.HOME);
     });
   }
